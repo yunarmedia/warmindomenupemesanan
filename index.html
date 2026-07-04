@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemesanan Warmindo D'Samber</title>
+    
+    <!-- Font Elegan: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FIREBASE SDK UNTUK KONEKSI KE POS KASIR -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        /* TEMA WARNA & VARIABEL MODERN */
+        :root {
+            --primary: #060e97;
+            --primary-hover: #04096b;
+            --primary-light: #e6e8ff;
+            --bg-body: #f4f7f6;
+            --bg-card: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 25px -5px rgba(6, 14, 151, 0.1);
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-body); 
+            color: var(--text-dark);
+            margin: 0; 
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { 
+            max-width: 500px; 
+            margin: 0 auto; 
+            background: var(--bg-body); 
+            padding: 20px 20px 120px 20px; /* Padding bawah extra untuk floating bar */
+            min-height: 100vh;
+        }
+        
+        .header-section {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .logo-warung { 
+            width: 100%; 
+            max-width: 280px; 
+            display: block; 
+            margin: 0 auto; 
+            border-radius: var(--radius-md); 
+        }
+        
+        h2 { 
+            color: var(--primary); 
+            margin: 15px 0 5px 0; 
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin: 0 0 15px 0;
+        }
+        
+        /* MODERN INPUT FIELDS */
+        .grup-input { margin-bottom: 15px; text-align: left;}
+        .grup-input label { 
+            font-weight: 700; 
+            display: block; 
+            margin-bottom: 8px; 
+            color: var(--text-dark); 
+            font-size: 13px;
+        }
+        .grup-input input[type="text"], .grup-input input[type="number"] { 
+            width: 100%; 
+            padding: 14px; 
+            background: #f8fafc;
+            border: 2px solid var(--border-color); 
+            border-radius: var(--radius-md); 
+            box-sizing: border-box; 
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+        }
+        .grup-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #ffffff;
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+        
+        /* GLASSMORPHISM STICKY SEARCH */
+        .sticky-search { 
+            position: sticky; 
+            top: 0; 
+            background: rgba(244, 247, 246, 0.85); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 15px 0; 
+            z-index: 100; 
+            margin-bottom: 15px; 
+        }
+        .sticky-search input { 
+            width: 100%; 
+            padding: 14px 20px; 
+            border: 2px solid var(--border-color); 
+            border-radius: 30px; 
+            font-size: 14px; 
+            font-weight: 500;
+            outline: none;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        .sticky-search input:focus {
+            border-color: var(--primary);
+        }
+
+        /* ELEGANT ACCORDION CARDS */
+        .kategori { 
+            background-color: var(--bg-card); 
+            border: 1px solid transparent; 
+            padding: 0; 
+            margin-bottom: 15px; 
+            border-radius: var(--radius-lg); 
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .kategori:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .kategori-header { 
+            margin: 0; 
+            color: var(--text-dark); 
+            font-size: 16px; 
+            font-weight: 700;
+            padding: 18px 20px; 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            user-select: none;
+            background: #ffffff;
+            transition: background 0.3s ease;
+        }
+        .kategori-header:active { background: var(--primary-light); }
+        .icon { 
+            font-size: 12px; 
+            color: var(--primary); 
+            background: var(--primary-light);
+            padding: 5px 8px;
+            border-radius: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .isi-kategori { 
+            display: none; 
+            padding: 0 20px 5px 20px; 
+            animation: slideDown 0.3s ease-out forwards;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* MODERN MENU ITEMS */
+        .menu-item { 
+            margin-bottom: 15px; 
+            padding-bottom: 15px; 
+            border-bottom: 1px dashed var(--border-color); 
+        }
+        .menu-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 10px;}
+        
+        .menu-utama { display: flex; justify-content: space-between; align-items: center; }
+        .menu-utama label { 
+            display: flex; 
+            align-items: flex-start; 
+            font-weight: 600; 
+            color: var(--text-dark); 
+            cursor: pointer; 
+            flex: 1; 
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        /* CUSTOM CHECKBOX */
+        .menu-utama input[type="checkbox"] { 
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px; height: 22px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            margin-right: 12px;
+            margin-top: 2px;
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        .menu-utama input[type="checkbox"]:checked {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        .menu-utama input[type="checkbox"]:checked::after {
+            content: '✔';
+            color: white;
+            position: absolute;
+            font-size: 14px;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .menu-utama input[type="number"] { 
+            width: 50px; 
+            padding: 8px 5px; 
+            border: 1px solid var(--border-color); 
+            border-radius: 8px; 
+            text-align: center; 
+            margin-left: 10px; 
+            font-family: inherit;
+            font-weight: 700;
+            color: var(--primary);
+            background: #f8fafc;
+        }
+        
+        .harga { 
+            font-size: 13px; 
+            color: var(--primary); 
+            font-weight: 800; 
+            display: block;
+            margin-top: 4px;
+        }
+
+        /* DROPDOWNS */
+        .opsi-tambahan { display: flex; gap: 10px; margin-top: 10px; margin-left: 34px; }
+        .opsi-tambahan select { 
+            padding: 8px 10px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            font-size: 12px; 
+            font-weight: 600;
+            background-color: #f8fafc; 
+            width: 100%;
+            color: var(--text-muted);
+            outline: none;
+            font-family: inherit;
+        }
+        .opsi-tambahan select:focus { border-color: var(--primary); color: var(--text-dark);}
+
+        /* FLOATING BOTTOM BAR (GRABFOOD/GOFOOD STYLE) */
+        .floating-bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 15px 20px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            border-top: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .total-section { display: flex; flex-direction: column; }
+        .total-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px;}
+        .total-amount { font-size: 20px; font-weight: 900; color: var(--primary); }
+
+        button { 
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover)); 
+            color: #ffffff; 
+            border: none; 
+            font-weight: 800; 
+            cursor: pointer; 
+            padding: 14px 24px; 
+            font-size: 14px; 
+            border-radius: 30px; 
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(6, 14, 151, 0.3);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 20px rgba(6, 14, 151, 0.4);
+        }
+        button:active { transform: translateY(1px); }
+        button:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none;}
+
+        .loader-menu { text-align: center; font-weight: 700; color: var(--primary); padding: 40px 20px; font-size: 14px; background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); animation: pulse 1.5s infinite;}
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* SIGNATURE YUNARMEDIA */
+        .brand-signature { 
+            text-align: center;
+            font-size: 10px; 
+            font-weight: 800; 
+            letter-spacing: 1.5px; 
+            margin-top: 30px; 
+            margin-bottom: 20px;
+            font-style: italic;
+            background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- KOP HEADER -->
+    <div class="header-section">
+        <img src="104263.png" alt="Logo Warmindo D'Samber" class="logo-warung" onerror="this.style.display='none'">
+        <h2>Pemesanan Digital</h2>
+        <p class="subtitle">Warmindo D'Samber x Undercorp</p>
+        
+        <div class="grup-input" style="margin-bottom: 10px;">
+            <label for="nama">Nama Pemesan</label>
+            <input type="text" id="nama" placeholder="Ketik nama Anda..." required>
+        </div>
+        <div class="grup-input" style="margin-bottom: 0;">
+            <label for="meja">Nomor Meja / Area Duduk</label>
+            <input type="text" id="meja" placeholder="Contoh: Meja 5 / Lesehan" required>
+        </div>
+    </div>
+
+    <!-- PENCARIAN -->
+    <div class="sticky-search">
+        <input type="text" id="searchMenu" placeholder="🔍 Cari nama makanan / minuman..." onkeyup="cariMenu()">
+    </div>
+
+    <!-- TEMPAT MENU AKAN MUNCUL SECARA OTOMATIS DARI CLOUD -->
+    <div id="menu-container">
+        <div class="loader-menu">✨ Sedang menyiapkan menu spesial untukmu...</div>
+    </div>
+
+    <!-- CATATAN -->
+    <div class="header-section" style="margin-top: 20px;">
+        <div class="grup-input" style="margin-bottom: 0;">
+            <label for="catatan">Catatan Dapur (Opsional)</label>
+            <input type="text" id="catatan" placeholder="Contoh: Sambal dipisah, Jangan terlalu manis">
+        </div>
+    </div>
+
+    <!-- SIGNATURE -->
+    <div class="brand-signature">Made by Yunarmedia</div>
+
+    <!-- FLOATING BOTTOM BAR -->
+    <div class="floating-bottom-bar">
+        <div class="total-section">
+            <span class="total-label">Total Pembayaran</span>
+            <span class="total-amount" id="teks-total">Rp 0</span>
+        </div>
+        <button type="button" id="btnKirim" onclick="kirimPesananKeKasir()">
+            Kirim Pesanan ➔
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // ============================================================================
+    // 1. KONEKSI FIREBASE KASIR UNDERCORP
+    // ============================================================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyB3AyBkSzRXLke8k89Z1aHr_CqihGGaabM",
+        authDomain: "warmindo-dsamber-admin.firebaseapp.com",
+        databaseURL: "https://warmindo-dsamber-admin-default-rtdb.firebaseio.com",
+        projectId: "warmindo-dsamber-admin",
+        storageBucket: "warmindo-dsamber-admin.firebasestorage.app",
+        messagingSenderId: "197960198148",
+        appId: "1:197960198148:web:8038fa922185937dce6d51"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function formatRupiah(angka) {
+        return angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    // ============================================================================
+    // 2. TARIK DATA MENU SECARA REAL-TIME DARI CLOUD POS KASIR
+    // ============================================================================
+    function muatMenuDariKasir() {
+        db.ref('menus').on('value', (snapshot) => {
+            const data = snapshot.val();
+            let container = document.getElementById('menu-container');
+            
+            if (!data) {
+                container.innerHTML = "<div class='loader-menu'>Belum ada menu yang didaftarkan.</div>";
+                return;
+            }
+
+            let htmlMenu = "";
+            let menuTerklasifikasi = {};
+
+            for(let id in data) {
+                let item = data[id];
+                if (!item.dihapus && item.tersedia !== false) {
+                    let kategori = (item.kategori || "Lainnya").toUpperCase();
+                    if (!menuTerklasifikasi[kategori]) menuTerklasifikasi[kategori] = [];
+                    
+                    menuTerklasifikasi[kategori].push({
+                        id: id,
+                        nama: item.nama,
+                        harga: item.harga,
+                        reqStaff: item.reqStaff || 'Kitchen'
+                    });
+                }
+            }
+
+            for(let kat in menuTerklasifikasi) {
+                let emoji = "✨";
+                if(kat.includes('MIE') || kat.includes('NGEMIE')) emoji = "🍜";
+                else if(kat.includes('NASI')) emoji = "🍛";
+                else if(kat.includes('SNACK') || kat.includes('GORENG') || kat.includes('CAMILAN')) emoji = "🍟";
+                else if(kat.includes('SATE')) emoji = "🍢";
+                else if(kat.includes('ES') || kat.includes('ICE') || kat.includes('MINUMAN') || kat.includes('DRINK') || kat.includes('SUSU')) emoji = "🧊";
+                else if(kat.includes('KOPI') || kat.includes('WEDANG')) emoji = "☕";
+                else if(kat.includes('ROTI') || kat.includes('PISANG')) emoji = "🍞";
+
+                htmlMenu += `
+                <div class="kategori menu-kategori" data-kategori="${kat}">
+                    <h3 class="kategori-header" onclick="toggleKategori(this)">
+                        <span>${emoji} &nbsp;${kat}</span> 
+                        <span class="icon">▼</span>
+                    </h3>
+                    <div class="isi-kategori">
+                `;
+
+                menuTerklasifikasi[kat].forEach(item => {
+                    let kelasKhusus = "";
+                    let namaLower = item.nama.toLowerCase();
+                    
+                    let isNgemie = namaLower.includes('indomie') || namaLower.includes('mie ');
+                    let isSuhu = namaLower.includes('teh ') || namaLower.includes('kopi ') || namaLower.includes('wedang') || namaLower.includes('jeruk');
+
+                    if (isNgemie) kelasKhusus += " item-ngemie";
+                    if (isSuhu) kelasKhusus += " item-suhu";
+
+                    htmlMenu += `
+                        <div class="menu-item ${kelasKhusus.trim()}">
+                            <div class="menu-utama">
+                                <label>
+                                    <input type="checkbox" value="${item.nama}" data-harga="${item.harga}" data-staff="${item.reqStaff}"> 
+                                    <div>
+                                        ${item.nama}
+                                        <span class="harga">Rp ${formatRupiah(item.harga)}</span>
+                                    </div>
+                                </label>
+                                <input type="number" value="1" min="1" class="qty">
+                            </div>
+                    `;
+                    
+                    if (isNgemie) {
+                        htmlMenu += `<div class="opsi-tambahan"><select class="level-pedas"><option value="Lv 0 (Original)">Lv 0</option><option value="Lv 1">Lv 1</option><option value="Lv 2">Lv 2</option><option value="Lv 3">Lv 3</option><option value="Lv 4">Lv 4</option><option value="Lv 5">Lv 5</option></select><select class="tipe-masak"><option value="Normal">Normal</option><option value="Nyemek">Nyemek (+Rp 6.000)</option></select></div>`;
+                    }
+                    if (isSuhu) {
+                        htmlMenu += `<div class="opsi-tambahan"><select class="pilihan-suhu"><option value="Ice">🧊 Ice (Dingin)</option><option value="Hot">☕ Hot (Panas)</option></select></div>`;
+                    }
+
+                    htmlMenu += `</div>`;
+                });
+
+                htmlMenu += `</div></div>`;
+            }
+
+            if(htmlMenu === "") {
+                container.innerHTML = "<div class='loader-menu'>Sedang tidak ada menu yang tersedia saat ini.</div>";
+            } else {
+                container.innerHTML = htmlMenu;
+                pasangEventPerhitungan();
+                updateLiveTotal();
+            }
+        });
+    }
+
+    window.onload = muatMenuDariKasir;
+
+    // ============================================================================
+    // 3. FUNGSI LOGIKA UI (ACCORDION & PENCARIAN)
+    // ============================================================================
+    function toggleKategori(elemenJudul) {
+        const kontenMenu = elemenJudul.nextElementSibling;
+        const icon = elemenJudul.querySelector('.icon');
+        const parentCard = elemenJudul.parentElement;
+        
+        if (kontenMenu.style.display === "none" || kontenMenu.style.display === "") {
+            kontenMenu.style.display = "block"; 
+            icon.innerText = "▲";
+            parentCard.style.borderColor = "var(--primary-light)";
+        } else {
+            kontenMenu.style.display = "none"; 
+            icon.innerText = "▼";
+            parentCard.style.borderColor = "transparent";
+        }
+    }
+
+    function cariMenu() {
+        const keyword = document.getElementById('searchMenu').value.toLowerCase();
+        const daftarKategori = document.querySelectorAll('.menu-kategori');
+
+        daftarKategori.forEach(kategori => {
+            const header = kategori.querySelector('.kategori-header');
+            const namaKategori = header.innerText.toLowerCase();
+            const items = kategori.querySelectorAll('.menu-item');
+            const konten = kategori.querySelector('.isi-kategori');
+            const icon = header.querySelector('.icon');
+            
+            let adaCocokDiKategoriIni = false;
+
+            items.forEach(item => {
+                const namaMenu = item.querySelector('input[type="checkbox"]').value.toLowerCase();
+                if (namaMenu.includes(keyword) || namaKategori.includes(keyword)) {
+                    item.style.display = "block";
+                    adaCocokDiKategoriIni = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            if (keyword === "") {
+                kategori.style.display = "block";
+                konten.style.display = "none";
+                icon.innerText = "▼";
+                items.forEach(item => item.style.display = "flex"); // fix display format
+            } else {
+                if (adaCocokDiKategoriIni || namaKategori.includes(keyword)) {
+                    kategori.style.display = "block";
+                    konten.style.display = "block"; 
+                    icon.innerText = "▲";
+                } else {
+                    kategori.style.display = "none"; 
+                }
+            }
+        });
+    }
+
+    // ============================================================================
+    // 4. LOGIKA PERHITUNGAN KERANJANG
+    // ============================================================================
+    function pasangEventPerhitungan() {
+        document.querySelectorAll('#menu-container input, #menu-container select').forEach(element => {
+            element.addEventListener('change', updateLiveTotal);
+            element.addEventListener('input', updateLiveTotal);
+        });
+    }
+
+    function hitungKeranjang() {
+        let totalHargaSemua = 0;
+        let keranjangPOS = [];
+        
+        const semuaMenu = document.querySelectorAll('.menu-item');
+        
+        semuaMenu.forEach(function(item) {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            if (checkbox && checkbox.checked) {
+                const qty = parseInt(item.querySelector('.qty').value) || 1;
+                let hargaSatuan = parseInt(checkbox.getAttribute('data-harga'));
+                const namaMenu = checkbox.value;
+                const penugasanStaf = checkbox.getAttribute('data-staff') || 'Kitchen';
+                let infoTambahan = "";
+
+                if (item.classList.contains('item-ngemie')) {
+                    const level = item.querySelector('.level-pedas').value;
+                    const tipe = item.querySelector('.tipe-masak').value;
+                    infoTambahan += `${level}, ${tipe}`;
+                    if (tipe === "Nyemek") hargaSatuan += 6000; 
+                }
+                
+                if (item.classList.contains('item-suhu')) {
+                    const suhu = item.querySelector('.pilihan-suhu').value;
+                    infoTambahan += (infoTambahan ? " - " : "") + suhu;
+                }
+
+                totalHargaSemua += (hargaSatuan * qty);
+                
+                keranjangPOS.push({
+                    id: 'WEB-ITEM-' + Date.now() + Math.floor(Math.random() * 1000),
+                    name: namaMenu,
+                    price: hargaSatuan,
+                    qty: qty,
+                    note: infoTambahan,
+                    reqStaff: penugasanStaf,
+                    assignedTo: ""
+                });
+            }
+        });
+        
+        return { totalHargaSemua, keranjangPOS };
+    }
+
+    function updateLiveTotal() {
+        const keranjang = hitungKeranjang();
+        document.getElementById('teks-total').innerText = `Rp ${formatRupiah(keranjang.totalHargaSemua)}`;
+    }
+
+    // ============================================================================
+    // 5. FUNGSI PENGIRIMAN DATA KE CLOUD KASIR
+    // ============================================================================
+    function kirimPesananKeKasir() {
+        const nama = document.getElementById('nama').value;
+        const meja = document.getElementById('meja').value;
+        const catatanUtama = document.getElementById('catatan').value;
+
+        if (!nama || !meja) {
+            alert("⚠️ Mohon lengkapi Nama Pemesan dan Nomor Meja terlebih dahulu!");
+            // Scroll ke atas agar user melihat kolom yang kosong
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return; 
+        }
+
+        const dataPesanan = hitungKeranjang();
+        
+        if (dataPesanan.keranjangPOS.length === 0) {
+            alert("⚠️ Keranjang belanja masih kosong. Silakan pilih menu kesukaan Anda.");
+            return;
+        }
+
+        const btnKirim = document.getElementById('btnKirim');
+        btnKirim.innerHTML = "⏳ Mengirim...";
+        btnKirim.disabled = true;
+
+        let d = new Date();
+        let timeStr = d.toLocaleString('id-ID', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'short' });
+        let idPesanan = 'WEB-' + Math.floor(Math.random() * 10000);
+
+        let objPesananBaru = {
+            id: idPesanan,
+            time: timeStr,
+            customer: `${nama} (${meja})` + (catatanUtama ? ` - Catatan: ${catatanUtama}` : ""),
+            total: dataPesanan.totalHargaSemua,
+            status: 'pending', 
+            shift: 'Online Web',
+            payment: 'BELUM BAYAR',
+            items: dataPesanan.keranjangPOS
+        };
+
+        db.ref('pos_data/orders').once('value')
+        .then(snapshot => {
+            let currentOrders = snapshot.val() || [];
+            if(!Array.isArray(currentOrders)) { currentOrders = Object.values(currentOrders); }
+            
+            currentOrders.push(objPesananBaru);
+            return db.ref('pos_data/orders').set(currentOrders);
+        })
+        .then(() => {
+            alert("🎉 Yey! Pesanan berhasil dikirim ke Meja Kasir. Silakan tunggu sebentar ya!");
+            
+            // Reset Form dan Accordion
+            document.getElementById('nama').value = "";
+            document.getElementById('meja').value = "";
+            document.getElementById('catatan').value = "";
+            document.getElementById('searchMenu').value = "";
+            
+            document.querySelectorAll('#menu-container input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('#menu-container input[type="number"]').forEach(num => num.value = 1);
+            
+            document.querySelectorAll('.isi-kategori').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.icon').forEach(icon => icon.innerText = '▼');
+            document.querySelectorAll('.kategori').forEach(kat => kat.style.borderColor = 'transparent');
+            
+            updateLiveTotal();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            btnKirim.innerHTML = "Kirim Pesanan ➔";
+            btnKirim.disabled = false;
+        })
+        .catch(err => {
+            console.error(err);
+            alert("❌ Ups! Terjadi kesalahan jaringan. Gagal mengirim pesanan.");
+            btnKirim.innerHTML = "Kirim Pesanan ➔";
+            btnKirim.disabled = false;
+        });
+    }
+</script>
+</body>
+</html>

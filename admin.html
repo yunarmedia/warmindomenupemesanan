@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Warmindo D'Samber</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 15px; margin: 0; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-top: 5px solid #060e97;}
+        h2 { color: #060e97; text-align: center; margin-top: 0; }
+        
+        .form-group { margin-bottom: 15px; background: #f0f4ff; padding: 15px; border-radius: 8px; border: 1px solid #cddcff; transition: 0.3s;}
+        .form-group label { font-weight: bold; color: #060e97; display: block; margin-bottom: 5px;}
+        .form-massal { margin-bottom: 25px; background: #fff3e0; padding: 15px; border-radius: 8px; border: 1px solid #ffe0b2;}
+        .form-massal label { font-weight: bold; color: #e65100; }
+
+        input[type="text"], input[type="number"], select { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-family: inherit;}
+        .search-box { margin-bottom: 15px; border: 2px solid #060e97; font-size: 15px; }
+
+        /* Desain Info Opsi Kustom */
+        .info-opsi { font-size: 12px; color: #555; background: #e8eaf6; padding: 8px; border-radius: 5px; margin-top: -5px; margin-bottom: 10px; border-left: 3px solid #060e97; }
+
+        button { background-color: #060e97; color: white; border: none; font-weight: bold; cursor: pointer; padding: 12px; font-size: 16px; width: 100%; border-radius: 5px; }
+        button:hover { background-color: #04096b; }
+        
+        .btn-habis { background-color: #d32f2f; padding: 8px; font-size: 12px; width: auto; border-radius: 4px; color: white;}
+        .btn-tersedia { background-color: #2e7d32; padding: 8px; font-size: 12px; width: auto; border-radius: 4px; color: white;}
+        .btn-edit { background-color: #1976d2; padding: 8px; font-size: 12px; width: auto; border-radius: 4px; color: white;}
+        .btn-hapus { background-color: #757575; padding: 8px; font-size: 12px; width: auto; border-radius: 4px; color: white; margin-left: 5px;}
+        .btn-pulih { background-color: #ff9800; padding: 8px; font-size: 12px; width: auto; border-radius: 4px; color: white;}
+        .btn-batal { background-color: #757575; margin-top: 10px; display: none; }
+        
+        .grup-btn-massal { display: flex; gap: 10px; margin-top: 5px; }
+        .grup-btn-massal button { font-size: 14px; padding: 10px; }
+
+        .menu-list { margin-top: 25px; border-top: 2px dashed #ccc; padding-top: 15px; }
+        .menu-item { background: #fff; border: 1px solid #eee; padding: 15px; margin-bottom: 10px; border-radius: 5px; border-left: 5px solid #060e97; display: flex; justify-content: space-between; align-items: center;}
+        .menu-nama { font-weight: bold; font-size: 16px; color: #333; }
+        .menu-kategori { font-size: 11px; color: #fff; background: #060e97; padding: 3px 8px; border-radius: 10px; display: inline-block; margin-top: 5px;}
+        .menu-harga { color: #e65100; font-weight: bold; display: block; margin-top: 5px;}
+        .menu-opsi-text { font-size: 12px; color: #666; font-style: italic; margin-top: 3px; display: block;}
+        
+        .status-habis { background-color: #ffebee; border-left-color: #d32f2f; }
+        .status-sampah { background-color: #f5f5f5; border-left-color: #9e9e9e; opacity: 0.8; }
+        
+        .grup-aksi-item { display: flex; flex-direction: column; gap: 5px; }
+        .baris-aksi { display: flex; gap: 5px; justify-content: flex-end;}
+        .box-sampah { margin-top: 30px; border: 2px dashed #9e9e9e; padding: 15px; border-radius: 8px; background: #fafafa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>⚙️ Pusat Kontrol Admin</h2>
+
+    <div class="form-massal">
+        <label>⚡ Ubah Massal per Kategori</label>
+        <select id="kategoriMassal">
+            <option value="">-- Sedang memuat kategori... --</option>
+        </select>
+        <div class="grup-btn-massal">
+            <button style="background-color: #d32f2f;" onclick="aksiMassal('habis')">Set Habis</button>
+            <button style="background-color: #2e7d32;" onclick="aksiMassal('tersedia')">Set Tersedia</button>
+            <button style="background-color: #757575;" onclick="aksiMassal('hapus')">Ke Sampah</button>
+        </div>
+    </div>
+
+    <div class="form-group" id="boxFormMenu">
+        <label id="judulFormMenu">➕ Tambah Menu / Kategori Baru</label>
+        <input type="text" id="namaMenu" placeholder="Nama Menu (Cth: Indomie Goreng)">
+        <input type="number" id="hargaMenu" placeholder="Harga Angka Saja (Cth: 9000)">
+        
+        <input type="text" id="kategoriMenu" list="daftarKategori" placeholder="Ketik Kategori Baru / Pilih yang Ada">
+        <datalist id="daftarKategori"></datalist>
+
+        <label style="margin-top: 10px;">⚙️ Pilihan Opsi Kustom (Opsional):</label>
+        <input type="text" id="opsiKustomMenu" placeholder="Cth: Normal, Nyemek (+6000), Bangladesh (+4000)">
+        <div class="info-opsi">
+            💡 <b>Tips:</b> Ketik pilihan opsi bebas Anda dan pisahkan dengan tanda koma (,). Kosongkan jika menu ini tidak memiliki opsi/pilihan tambahan.
+        </div>
+
+        <button id="btnSimpanMenu" onclick="simpanMenu()">Simpan Menu</button>
+        <button id="btnBatalEdit" class="btn-batal" onclick="batalEdit()">Batal Edit</button>
+    </div>
+
+    <div class="menu-list">
+        <h3 style="color: #060e97; margin-top: 0;">Daftar Menu Aktif</h3>
+        <input type="text" id="searchAdmin" class="search-box" placeholder="🔍 Cari nama menu atau kategori..." onkeyup="cariMenuAdmin()">
+        <div id="daftar-menu-admin">Tunggu sebentar, sedang memuat data...</div>
+    </div>
+
+    <div class="box-sampah">
+        <h3 style="color: #757575; margin-top: 0;">🗑️ Tempat Sampah</h3>
+        <div id="daftar-menu-sampah">Kosong.</div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB3AyBkSzRXLke8k89Z1aHr_CqihGGaabM",
+        authDomain: "warmindo-dsamber-admin.firebaseapp.com",
+        databaseURL: "https://warmindo-dsamber-admin-default-rtdb.firebaseio.com",
+        projectId: "warmindo-dsamber-admin",
+        storageBucket: "warmindo-dsamber-admin.firebasestorage.app",
+        messagingSenderId: "197960198148",
+        appId: "1:197960198148:web:8038fa922185937dce6d51"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let idMenuYangDiedit = null;
+
+    function formatRupiah(angka) {
+        return angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    database.ref('menus').on('value', (snapshot) => {
+        const tempatMenuAktif = document.getElementById('daftar-menu-admin');
+        const tempatMenuSampah = document.getElementById('daftar-menu-sampah');
+        
+        let htmlAktif = "";
+        let htmlSampah = "";
+        let kategoriUnik = new Set();
+
+        const data = snapshot.val();
+
+        if(data) {
+            for(let id in data) {
+                let menu = data[id];
+                let namaAman = menu.nama.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                let opsiAman = menu.opsiKustom ? menu.opsiKustom.replace(/'/g, "\\'").replace(/"/g, '&quot;') : "";
+                
+                let teksOpsi = menu.opsiKustom ? `<span class="menu-opsi-text">⚙️ Opsi: ${menu.opsiKustom}</span>` : '';
+                
+                if(!menu.dihapus) kategoriUnik.add(menu.kategori.toLowerCase());
+
+                if (menu.dihapus) {
+                    htmlSampah += `
+                        <div class="menu-item status-sampah">
+                            <div><div class="menu-nama" style="text-decoration: line-through; color: #757575;">${menu.nama}</div></div>
+                            <div class="grup-aksi-item">
+                                <button class="btn-pulih" onclick="pulihkanMenu('${id}')">♻️ Pulihkan</button>
+                                <button class="btn-hapus" style="background:#d32f2f;" onclick="hapusPermanen('${id}')">Hapus Permanen</button>
+                            </div>
+                        </div>`;
+                } else {
+                    let kelasTambahan = menu.tersedia ? "" : "status-habis";
+                    let teksTersedia = menu.tersedia ? 
+                        `<button class="btn-habis" onclick="ubahStok('${id}', false)">Set Habis</button>` : 
+                        `<button class="btn-tersedia" onclick="ubahStok('${id}', true)">Set Tersedia</button>`;
+
+                    htmlAktif += `
+                        <div class="menu-item ${kelasTambahan}">
+                            <div>
+                                <div class="menu-nama">${menu.nama} ${menu.tersedia ? '' : '<span style="color:red; font-size:12px;">(HABIS)</span>'}</div>
+                                <div class="menu-kategori">${menu.kategori.toUpperCase()}</div>
+                                ${teksOpsi}
+                                <div class="menu-harga">Rp ${formatRupiah(menu.harga)}</div>
+                            </div>
+                            <div class="grup-aksi-item">
+                                <div class="baris-aksi">${teksTersedia}</div>
+                                <div class="baris-aksi">
+                                    <button class="btn-edit" onclick="masukModeEdit('${id}', '${namaAman}', ${menu.harga}, '${menu.kategori}', '${opsiAman}')">✏️ Edit</button>
+                                    <button class="btn-hapus" onclick="buangKeSampah('${id}')">🗑️ Hapus</button>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+            }
+            
+            tempatMenuAktif.innerHTML = htmlAktif || "<p>Belum ada menu aktif.</p>";
+            tempatMenuSampah.innerHTML = htmlSampah || "<p>Tempat sampah kosong.</p>";
+            
+            updateDaftarKategori(kategoriUnik);
+            cariMenuAdmin();
+        } else {
+            tempatMenuAktif.innerHTML = "<p>Belum ada menu di database.</p>";
+        }
+    });
+
+    function updateDaftarKategori(kumpulanKategori) {
+        let listHtml = "";
+        let selectMassal = `<option value="">-- Pilih Kategori yang Ingin Diubah --</option>`;
+        
+        kumpulanKategori.forEach(kat => {
+            listHtml += `<option value="${kat.toUpperCase()}">`;
+            selectMassal += `<option value="${kat}">${kat.toUpperCase()}</option>`;
+        });
+
+        document.getElementById('daftarKategori').innerHTML = listHtml;
+        document.getElementById('kategoriMassal').innerHTML = selectMassal;
+    }
+
+    function cariMenuAdmin() {
+        const keyword = document.getElementById('searchAdmin').value.toLowerCase();
+        const items = document.getElementById('daftar-menu-admin').querySelectorAll('.menu-item');
+
+        items.forEach(item => {
+            const nama = item.querySelector('.menu-nama').innerText.toLowerCase();
+            const kategori = item.querySelector('.menu-kategori').innerText.toLowerCase();
+            if (nama.includes(keyword) || kategori.includes(keyword)) {
+                item.style.display = "flex"; 
+            } else {
+                item.style.display = "none"; 
+            }
+        });
+    }
+
+    function masukModeEdit(id, nama, harga, kategori, opsiKustom) {
+        idMenuYangDiedit = id;
+        document.getElementById('namaMenu').value = nama;
+        document.getElementById('hargaMenu').value = harga;
+        document.getElementById('kategoriMenu').value = kategori.toUpperCase();
+        document.getElementById('opsiKustomMenu').value = opsiKustom;
+
+        document.getElementById('judulFormMenu').innerText = "✏️ Edit Menu";
+        document.getElementById('btnSimpanMenu').innerText = "Simpan Perubahan";
+        document.getElementById('btnBatalEdit').style.display = "block";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function batalEdit() {
+        idMenuYangDiedit = null;
+        document.getElementById('namaMenu').value = "";
+        document.getElementById('hargaMenu').value = "";
+        document.getElementById('kategoriMenu').value = "";
+        document.getElementById('opsiKustomMenu').value = "";
+
+        document.getElementById('judulFormMenu').innerText = "➕ Tambah Menu / Kategori Baru";
+        document.getElementById('btnSimpanMenu').innerText = "Simpan Menu";
+        document.getElementById('btnBatalEdit').style.display = "none";
+    }
+
+    function simpanMenu() {
+        const nama = document.getElementById('namaMenu').value;
+        const harga = document.getElementById('hargaMenu').value;
+        const kategori = document.getElementById('kategoriMenu').value.toLowerCase();
+        const opsiKustom = document.getElementById('opsiKustomMenu').value;
+
+        if(!nama || !harga || !kategori) { alert("Harap isi Nama, Harga, dan Kategori!"); return; }
+
+        if (idMenuYangDiedit) {
+            database.ref('menus/' + idMenuYangDiedit).update({
+                nama: nama, harga: parseInt(harga), kategori: kategori, opsiKustom: opsiKustom
+            }).then(() => { alert("Perubahan disimpan!"); batalEdit(); });
+        } else {
+            database.ref('menus').push({
+                nama: nama, harga: parseInt(harga), kategori: kategori, 
+                tersedia: true, dihapus: false, opsiKustom: opsiKustom
+            }).then(() => { alert("Menu berhasil ditambahkan!"); batalEdit(); });
+        }
+    }
+
+    function ubahStok(id, status) { database.ref('menus/' + id).update({ tersedia: status }); }
+    function buangKeSampah(id) { if(confirm("Buang menu ini ke tempat sampah?")) database.ref('menus/' + id).update({ dihapus: true, tersedia: false }); }
+    function pulihkanMenu(id) { database.ref('menus/' + id).update({ dihapus: false, tersedia: true }); }
+    function hapusPermanen(id) { if(confirm("Hapus PERMANEN?")) database.ref('menus/' + id).remove(); }
+
+    function aksiMassal(jenisAksi) {
+        const kategori = document.getElementById('kategoriMassal').value;
+        if(!kategori) { alert("Pilih kategori!"); return; }
+
+        if(confirm("Yakin ingin melakukan aksi massal ini?")) {
+            database.ref('menus').orderByChild('kategori').equalTo(kategori).once('value').then((snapshot) => {
+                if (snapshot.exists()) {
+                    let dataUpdate = {};
+                    snapshot.forEach((child) => {
+                        let id = child.key; let menu = child.val();
+                        if (!menu.dihapus) {
+                            if (jenisAksi === 'hapus') { dataUpdate[id + '/dihapus'] = true; dataUpdate[id + '/tersedia'] = false; } 
+                            else if (jenisAksi === 'habis') { dataUpdate[id + '/tersedia'] = false; } 
+                            else if (jenisAksi === 'tersedia') { dataUpdate[id + '/tersedia'] = true; }
+                        }
+                    });
+                    database.ref('menus').update(dataUpdate).then(() => { alert("Aksi massal berhasil!"); });
+                }
+            });
+        }
+    }
+</script>
+</body>
+</html>
